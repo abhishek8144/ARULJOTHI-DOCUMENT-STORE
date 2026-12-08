@@ -498,6 +498,136 @@ function updateSelection() {
   });
 }
 
+async function checkoutSelected() {
+  const products = [...selectedProducts];
+
+  if (products.length === 0) {
+    statusBox.textContent = 'Please select at least one document.';
+    return;
+  }
+
+  if (!window.Razorpay) {
+    statusBox.textContent = 'Payment system not loaded. Please refresh the page.';
+    return;
+  }
+
+  checkoutButton.disabled = true;
+  statusBox.textContent = 'Creating your payment order...';
+
+  try {
+    // STEP 1: CREATE RAZORPAY ORDER
+    const orderResponse = await fetch(API_BASE + '/api/create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ products })
+    });
+
+    const orderData = await orderResponse.json();
+
+    if (!orderResponse.ok || !orderData.orderId) {
+      throw new Error(orderData.error || 'Unable to create payment order.');
+    }
+
+    // STEP 2: OPEN RAZORPAY CHECKOUT
+    const options = {
+      key: RAZORPAY_KEY_ID,
+      amount: orderData.amount,
+      currency: orderData.currency || 'INR',
+      name: 'ARULJOTHI BUILDING DOCUMENTS',
+      description: orderData.productName || 'Selected Documents',
+      order_id: orderData.orderId,
+
+      handler: async function (paymentResponse) {
+        statusBox.textContent = 'Payment received. Verifying payment...';
+
+        try {
+          // STEP 3: VERIFY PAYMENT
+          const verifyResponse = await fetch(API_BASE + '/api/verify-payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...paymentResponse,
+              products: products,
+              orderId: orderData.orderId
+            })
+          });
+
+          const verified = await verifyResponse.json();
+
+          if (!verifyResponse.ok || !verified.downloadToken) {
+            throw new Error(
+              verified.error || 'Payment verification failed. Contact support.'
+            );
+          }
+
+          // STEP 4: DOWNLOAD PURCHASED DOCUMENTS
+          statusBox.textContent = 'Payment verified. Preparing your documents...';
+
+          const downloadResponse = await fetch(
+            API_BASE + '/api/download/' +
+            encodeURIComponent(verified.downloadToken)
+          );
+
+          if (!downloadResponse.ok) {
+            throw new Error('Payment successful, but download failed. Contact support.');
+          }
+
+          const blob = await downloadResponse.blob();
+
+          if (blob.size === 0) {
+            throw new Error('Downloaded file is empty. Contact support.');
+          }
+
+          const downloadUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+
+          link.href = downloadUrl;
+          link.download = 'aruljothi-building-documents.zip';
+
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+
+          setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+
+          statusBox.textContent =
+            'Payment successful! Your documents download has started.';
+
+          selectedProducts.clear();
+          updateSelection();
+
+        } catch (error) {
+          statusBox.textContent = error.message;
+        } finally {
+          checkoutButton.disabled = selectedProducts.size === 0;
+        }
+      },
+
+      modal: {
+        ondismiss: function () {
+          statusBox.textContent = 'Payment window closed. You can try again.';
+          checkoutButton.disabled = selectedProducts.size === 0;
+        }
+      }
+    };
+
+    const razorpay = new Razorpay(options);
+
+    razorpay.on('payment.failed', function (response) {
+      statusBox.textContent =
+        response.error.description || 'Payment failed. Please try again.';
+
+      checkoutButton.disabled = selectedProducts.size === 0;
+    });
+
+    razorpay.open();
+
+  } catch (error) {
+    statusBox.textContent = error.message;
+    checkoutButton.disabled = selectedProducts.size === 0;
+  }
+}
+  
 
 // SELECT BUTTON HANDLER
 document.querySelectorAll('.select-btn[data-product]').forEach(button => {
