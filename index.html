@@ -129,6 +129,10 @@ main{
   font-size:16px;
   font-weight:800;
   cursor:pointer;
+  touch-action:manipulation;
+  pointer-events:auto;
+  position:relative;
+  z-index:1;
   padding:10px 8px;
 }
 .select-btn.selected{background:var(--green)}
@@ -485,14 +489,21 @@ function updateSelection() {
   });
 }
 
-document.querySelectorAll('.select-btn').forEach(button => {
-  button.addEventListener('click', () => {
-    const id = button.dataset.product;
-    if (selectedProducts.has(id)) selectedProducts.delete(id);
-    else selectedProducts.add(id);
-    statusBox.textContent = '';
-    updateSelection();
-  });
+// Event delegation keeps every SELECT button working, including dynamically
+// rendered or browser-restored buttons.
+ document.addEventListener('click', event => {
+  const button = event.target.closest('.select-btn[data-product]');
+  if (!button) return;
+  event.preventDefault();
+  const id = button.dataset.product;
+  if (!Object.prototype.hasOwnProperty.call(prices, id)) {
+    statusBox.textContent = 'This document is not configured. Please contact support.';
+    return;
+  }
+  if (selectedProducts.has(id)) selectedProducts.delete(id);
+  else selectedProducts.add(id);
+  statusBox.textContent = '';
+  updateSelection();
 });
 
 selectAllButton.addEventListener('click', () => {
@@ -529,32 +540,4 @@ const prices = {
 
   site_attendance:149,
   measurement_book:149,
-  daily_construction_report:149,
-  labour_attendance:149,
-  labour_payment:149,
-  material_stock:149,
-  cement_steel_stock:149,
-  contractor_bill:149,
-  quotation_boq:149,
-
-  north_2000:199,
-  north_1000:199,
-  north_500:199,
-
-  east_2000:199,
-  east_1000:199,
-  east_500:199,
-
-  west_2000:199,
-  west_1000:199,
-  west_500:199,
-
-  south_2000:199,
-  south_1000:199,
-  south_500:199,
-
-  model_self:399,
-  model_edcr: 799
-};
-
-async 
+  daily_constructi
