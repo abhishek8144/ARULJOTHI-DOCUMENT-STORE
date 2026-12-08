@@ -498,17 +498,49 @@ function updateSelection() {
   });
 }
 
-// Mobile-safe event delegation: handles taps on button text and nested elements.
-document.addEventListener('click', event => {
-  const button = event.target.closest('button.select-btn[data-product]');
-  if (!button) return;
-  event.preventDefault();
-  const id = button.dataset.product;
-  if (!Object.prototype.hasOwnProperty.call(prices, id)) {
-    statusBox.textContent = 'This document is not configured. Please contact support.';
-    return;
+
+// SELECT BUTTON HANDLER
+document.querySelectorAll('.select-btn[data-product]').forEach(button => {
+  button.addEventListener('click', function (event) {
+    event.preventDefault();
+
+    const id = this.dataset.product;
+
+    if (!Object.prototype.hasOwnProperty.call(prices, id)) {
+      statusBox.textContent = 'Document not configured: ' + id;
+      return;
+    }
+
+    if (selectedProducts.has(id)) {
+      selectedProducts.delete(id);
+    } else {
+      selectedProducts.add(id);
+    }
+
+    statusBox.textContent = '';
+    updateSelection();
+  });
+});
+
+// SELECT ALL BUTTON
+selectAllButton.addEventListener('click', function () {
+  if (selectedProducts.size === Object.keys(prices).length) {
+    selectedProducts.clear();
+  } else {
+    Object.keys(prices).forEach(id => selectedProducts.add(id));
   }
-  if (selectedProducts.has(id)) selectedProducts.delete(id);
-  else selectedProducts.add(id);
+
   statusBox.textContent = '';
- 
+  updateSelection();
+});
+
+// CHECKOUT BUTTON
+checkoutButton.addEventListener('click', checkoutSelected);
+
+// INITIAL DISPLAY
+updateSelection();
+  // INITIAL DISPLAY
+updateSelection();
+</script>
+</body>
+</html>
