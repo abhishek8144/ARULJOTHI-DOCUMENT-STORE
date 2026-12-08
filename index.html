@@ -455,44 +455,52 @@ footer{
 const API_BASE = 'https://aruljothi-agreement-store-backend.onrender.com';
 const RAZORPAY_KEY_ID = 'rzp_live_To61mF9o1g0GFJ';
 
-
+const prices = {
+  building_manual:299, consulting:299, contract:299, bank_estimate:399,
+  approval_kit:99, building_plan_checklist:99, site_inspection_report:99,
+  contractor_bill_guide:99, work_order_format:99, construction_quotation:99,
+  agreement_guide:99, quality_control:99, maintenance_manual:99,
+  estimation_kit:99, contractor_business_kit:99, site_management_kit:99,
+  approval_tracker:99,
+  site_attendance:149, measurement_book:149, daily_construction_report:149,
+  labour_attendance:149, labour_payment:149, material_stock:149,
+  cement_steel_stock:149, contractor_bill:149, quotation_boq:149,
+  north_2000:199, north_1000:199, north_500:199,
+  east_2000:199, east_1000:199, east_500:199,
+  west_2000:199, west_1000:199, west_500:199,
+  south_2000:199, south_1000:199, south_500:199,
+  model_self:399, model_edcr:799
+};
 
 const selectedProducts = new Set();
 const statusBox = document.getElementById('status');
 const checkoutButton = document.getElementById('checkoutBtn');
 const selectAllButton = document.getElementById('selectAllBtn');
+const money = n => '₹' + Number(n).toLocaleString('en-IN');
 
 function updateSelection() {
   const ids = [...selectedProducts];
   const total = ids.reduce((sum, id) => sum + prices[id], 0);
-  const original = ids.reduce((sum, id) => sum + prices[id], 0);
-
-  document.getElementById('selectedCount').textContent =
-    `Selected Documents: ${ids.length}`;
-  document.getElementById('originalPrice').textContent =
-    `₹${original}`;
-  document.getElementById('total').textContent = `₹${total}`;
+  document.getElementById('selectedCount').textContent = `Selected Documents: ${ids.length}`;
+  document.getElementById('originalPrice').textContent = money(total);
+  document.getElementById('total').textContent = money(total);
   document.getElementById('rateNote').textContent = ids.length
     ? `${ids.length} selected document(s) • Prices as displayed`
     : 'Select documents to see your total';
-
   checkoutButton.disabled = ids.length === 0;
-  selectAllButton.textContent =
-    ids.length === Object.keys(prices).length
-      ? 'DESELECT ALL DOCUMENTS'
-      : 'SELECT ALL DOCUMENTS';
-
-  document.querySelectorAll('.select-btn').forEach(button => {
-    const selected = selectedProducts.has(button.dataset.product);
-    button.classList.toggle('selected', selected);
-    button.textContent = selected ? 'SELECTED ✓' : 'SELECT';
+  selectAllButton.textContent = ids.length === Object.keys(prices).length
+    ? 'DESELECT ALL DOCUMENTS' : 'SELECT ALL DOCUMENTS';
+  document.querySelectorAll('.select-btn[data-product]').forEach(button => {
+    const isSelected = selectedProducts.has(button.dataset.product);
+    button.classList.toggle('selected', isSelected);
+    button.textContent = isSelected ? 'SELECTED ✓' : 'SELECT';
+    button.setAttribute('aria-pressed', String(isSelected));
   });
 }
 
-// Event delegation keeps every SELECT button working, including dynamically
-// rendered or browser-restored buttons.
- document.addEventListener('click', event => {
-  const button = event.target.closest('.select-btn[data-product]');
+// Mobile-safe event delegation: handles taps on button text and nested elements.
+document.addEventListener('click', event => {
+  const button = event.target.closest('button.select-btn[data-product]');
   if (!button) return;
   event.preventDefault();
   const id = button.dataset.product;
@@ -503,41 +511,4 @@ function updateSelection() {
   if (selectedProducts.has(id)) selectedProducts.delete(id);
   else selectedProducts.add(id);
   statusBox.textContent = '';
-  updateSelection();
-});
-
-selectAllButton.addEventListener('click', () => {
-  if (selectedProducts.size === Object.keys(prices).length) {
-    selectedProducts.clear();
-  } else {
-    Object.keys(prices).forEach(id => selectedProducts.add(id));
-  }
-  statusBox.textContent = '';
-  updateSelection();
-});
-
-checkoutButton.addEventListener('click', checkoutSelected);
-
-const prices = {
-  building_manual:299,
-  consulting:299,
-  contract:299,
-  bank_estimate:399,
-
-  approval_kit:99,
-  building_plan_checklist:99,
-  site_inspection_report:99,
-  contractor_bill_guide:99,
-  work_order_format:99,
-  construction_quotation:99,
-  agreement_guide:99,
-  quality_control:99,
-  maintenance_manual:99,
-  estimation_kit:99,
-  contractor_business_kit:99,
-  site_management_kit:99,
-  approval_tracker:99,
-
-  site_attendance:149,
-  measurement_book:149,
-  daily_constructi
+ 
