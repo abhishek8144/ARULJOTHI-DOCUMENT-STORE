@@ -497,7 +497,26 @@ function updateSelection() {
     button.setAttribute('aria-pressed', String(isSelected));
   });
 }
+// SELECT BUTTON CLICK HANDLER
+document.querySelectorAll('.select-btn[data-product]').forEach(button => {
+    button.addEventListener('click', function(event) {
+        event.preventDefault();
 
+        const productId = this.dataset.product;
+
+        if (!productId || !Object.prototype.hasOwnProperty.call(prices, productId)) {
+            return;
+        }
+
+        if (selectedProducts.has(productId)) {
+            selectedProducts.delete(productId);
+        } else {
+            selectedProducts.add(productId);
+        }
+
+        updateSelection();
+    });
+});
 async function checkoutSelected() {
   const products = [...selectedProducts];
 
