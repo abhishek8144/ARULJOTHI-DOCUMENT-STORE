@@ -435,8 +435,20 @@ footer{
     <div class="summary-line">Original Price: <span id="originalPrice">₹0</span></div>
     <div id="total">₹0</div>
     <p id="rateNote">Select documents to see your total</p>
-    <button class="action-btn" id="checkoutBtn" type="button" disabled>BUY NOW</button>
-    <button id="selectAllBtn" type="button">SELECT ALL DOCUMENTS</button>
+    <button class="action-btn" id="checkoutBtn" type="button" disabled>
+  BUY NOW
+</button>
+
+<button id="whatsappSelectedBtn" type="button"
+style="width:100%;min-height:60px;margin-top:12px;
+border:0;border-radius:12px;background:#16834b;
+color:white;font-size:18px;font-weight:800;cursor:pointer;">
+  ASK FOR SELECTED DOCUMENTS IN WHATSAPP
+</button>
+
+<button id="selectAllBtn" type="button">
+  SELECT ALL DOCUMENTS
+</button>
     <div id="status" role="status" aria-live="polite"></div>
   </section>
 
@@ -473,6 +485,7 @@ const prices = {
 };
 
 const selectedProducts = new Set();
+const WHATSAPP_NUMBER = "918144138209";
 const statusBox = document.getElementById('status');
 const checkoutButton = document.getElementById('checkoutBtn');
 const selectAllButton = document.getElementById('selectAllBtn');
@@ -497,7 +510,43 @@ function updateSelection() {
     button.setAttribute('aria-pressed', String(isSelected));
   });
 }
+document.getElementById("whatsappSelectedBtn")
+.addEventListener("click", function () {
 
+  const ids = [...selectedProducts];
+
+  if (ids.length === 0) {
+    alert("Please select at least one document.");
+    return;
+  }
+
+  let total = 0;
+  let message = "Hello, I want to purchase these selected documents:\n\n";
+
+  ids.forEach((id, index) => {
+    const button = document.querySelector(
+      '.select-btn[data-product="' + id + '"]'
+    );
+
+    const name = button.closest(".product-card")
+      .querySelector(".product-name").textContent.trim();
+
+    const price = prices[id];
+    total += price;
+
+    message += (index + 1) + ". " + name +
+      " - " + money(price) + "\n";
+  });
+
+  message += "\nTotal Amount: " + money(total);
+  message += "\n\nPlease share the payment details.";
+
+  const whatsappURL =
+    "https://wa.me/" + WHATSAPP_NUMBER +
+    "?text=" + encodeURIComponent(message);
+
+  window.open(whatsappURL, "_blank");
+});
 async function checkoutSelected() {
   const products = [...selectedProducts];
 
